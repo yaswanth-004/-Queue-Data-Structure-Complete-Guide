@@ -1,0 +1,435 @@
+# 🧩 Queue Problems — Basic to Medium
+
+> Problems that can **ONLY** or **BEST** be solved using a Queue
+
+---
+
+## 🟢 BASIC PROBLEMS
+
+---
+
+### 1. Reverse a Queue
+**Concept:** Use a stack to reverse the order of elements in a queue.
+
+```python
+from collections import deque
+
+def reverse_queue(q):
+    stack = []
+    while q:
+        stack.append(q.popleft())
+    while stack:
+        q.append(stack.pop())
+    return q
+
+# Input:  Queue [1, 2, 3, 4, 5]
+# Output: Queue [5, 4, 3, 2, 1]
+```
+
+---
+
+### 2. Implement Stack using Queue
+**Concept:** Use two queues to simulate stack (LIFO) behavior.
+
+```python
+from collections import deque
+
+class StackUsingQueue:
+    def __init__(self):
+        self.q1 = deque()
+        self.q2 = deque()
+
+    def push(self, x):
+        self.q2.append(x)
+        while self.q1:
+            self.q2.append(self.q1.popleft())
+        self.q1, self.q2 = self.q2, self.q1
+
+    def pop(self):
+        return self.q1.popleft()
+
+    def top(self):
+        return self.q1[0]
+
+    def empty(self):
+        return not self.q1
+```
+
+---
+
+### 3. Generate Binary Numbers from 1 to N
+**Concept:** Use queue to generate binary representations in order.
+
+```python
+from collections import deque
+
+def generate_binary(n):
+    result = []
+    q = deque()
+    q.append("1")
+
+    for _ in range(n):
+        front = q.popleft()
+        result.append(front)
+        q.append(front + "0")
+        q.append(front + "1")
+
+    return result
+
+# Input:  n = 5
+# Output: ['1', '10', '11', '100', '101']
+```
+
+---
+
+### 4. First Non-Repeating Character in a Stream
+**Concept:** Process each character and use queue to track candidates.
+
+```python
+from collections import deque, Counter
+
+def first_non_repeating(stream):
+    q = deque()
+    count = {}
+    result = []
+
+    for char in stream:
+        count[char] = count.get(char, 0) + 1
+        q.append(char)
+
+        while q and count[q[0]] > 1:
+            q.popleft()
+
+        result.append(q[0] if q else '#')
+
+    return result
+
+# Input:  "aabcbbc"
+# Output: ['a', '#', 'b', 'c', 'c', '#', '#']
+```
+
+---
+
+### 5. Circular Tour (Petrol Pump Problem)
+**Concept:** Find starting point from where a truck can complete a circular tour.
+
+```python
+def circular_tour(petrol, distance):
+    n = len(petrol)
+    start = 0
+    curr_fuel = 0
+    total_fuel = 0
+
+    for i in range(n):
+        diff = petrol[i] - distance[i]
+        curr_fuel += diff
+        total_fuel += diff
+        if curr_fuel < 0:
+            start = i + 1
+            curr_fuel = 0
+
+    return start if total_fuel >= 0 else -1
+
+# Input:  petrol=[4,6,7,4], distance=[6,5,3,5]
+# Output: 1  (start from index 1)
+```
+
+---
+
+## 🟡 MEDIUM PROBLEMS (Only Solvable by Queue / Deque)
+
+---
+
+### 6. Sliding Window Maximum ⭐
+**Concept:** Use a **Monotonic Deque** to get max in each window of size k.
+**Why Queue?** Only deque allows O(1) access to both ends — no other structure solves this in O(n).
+
+```python
+from collections import deque
+
+def max_sliding_window(nums, k):
+    dq = deque()   # stores indices
+    result = []
+
+    for i in range(len(nums)):
+        # Remove elements outside window
+        while dq and dq[0] < i - k + 1:
+            dq.popleft()
+
+        # Remove smaller elements (they'll never be max)
+        while dq and nums[dq[-1]] < nums[i]:
+            dq.pop()
+
+        dq.append(i)
+
+        if i >= k - 1:
+            result.append(nums[dq[0]])
+
+    return result
+
+# Input:  nums=[1,3,-1,-3,5,3,6,7], k=3
+# Output: [3, 3, 5, 5, 6, 7]
+# Time:   O(n)  ← impossible without deque
+```
+
+---
+
+### 7. BFS — Level Order Traversal of Binary Tree ⭐
+**Concept:** Queue is the ONLY natural structure for BFS / level-order traversal.
+**Why Queue?** Nodes must be processed level-by-level in the order they were discovered.
+
+```python
+from collections import deque
+
+class TreeNode:
+    def __init__(self, val=0):
+        self.val = val
+        self.left = self.right = None
+
+def level_order(root):
+    if not root:
+        return []
+
+    result = []
+    q = deque([root])
+
+    while q:
+        level_size = len(q)
+        level = []
+
+        for _ in range(level_size):
+            node = q.popleft()
+            level.append(node.val)
+            if node.left:
+                q.append(node.left)
+            if node.right:
+                q.append(node.right)
+
+        result.append(level)
+
+    return result
+
+# Input Tree:
+#        1
+#       / \
+#      2   3
+#     / \
+#    4   5
+# Output: [[1], [2, 3], [4, 5]]
+```
+
+---
+
+### 8. Rotten Oranges (Multi-source BFS) ⭐
+**Concept:** Spread rottenness level by level — classic multi-source BFS using queue.
+**Why Queue?** All rotten sources start simultaneously; only BFS with queue handles this correctly.
+
+```python
+from collections import deque
+
+def oranges_rotting(grid):
+    rows, cols = len(grid), len(grid[0])
+    q = deque()
+    fresh = 0
+
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 2:
+                q.append((r, c, 0))   # (row, col, minutes)
+            elif grid[r][c] == 1:
+                fresh += 1
+
+    directions = [(0,1),(0,-1),(1,0),(-1,0)]
+    minutes = 0
+
+    while q:
+        r, c, minutes = q.popleft()
+        for dr, dc in directions:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+                grid[nr][nc] = 2
+                fresh -= 1
+                q.append((nr, nc, minutes + 1))
+
+    return minutes if fresh == 0 else -1
+
+# Input:  [[2,1,1],[1,1,0],[0,1,1]]
+# Output: 4
+```
+
+---
+
+### 9. Number of Islands (BFS approach) ⭐
+**Concept:** Use queue to explore each island completely before moving to the next.
+
+```python
+from collections import deque
+
+def num_islands(grid):
+    if not grid:
+        return 0
+
+    rows, cols = len(grid), len(grid[0])
+    count = 0
+
+    def bfs(r, c):
+        q = deque([(r, c)])
+        grid[r][c] = '0'
+        while q:
+            row, col = q.popleft()
+            for dr, dc in [(0,1),(0,-1),(1,0),(-1,0)]:
+                nr, nc = row + dr, col + dc
+                if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == '1':
+                    grid[nr][nc] = '0'
+                    q.append((nr, nc))
+
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == '1':
+                bfs(r, c)
+                count += 1
+
+    return count
+
+# Input:  [["1","1","0"],["1","1","0"],["0","0","1"]]
+# Output: 2
+```
+
+---
+
+### 10. Task Scheduler ⭐
+**Concept:** Use Priority Queue (Max Heap) to always pick the most frequent task.
+**Why Queue?** Cooldown periods require ordered processing — only priority queue handles this efficiently.
+
+```python
+import heapq
+from collections import Counter, deque
+
+def least_interval(tasks, n):
+    freq = Counter(tasks)
+    max_heap = [-cnt for cnt in freq.values()]
+    heapq.heapify(max_heap)
+
+    time = 0
+    wait_queue = deque()  # (count, available_at_time)
+
+    while max_heap or wait_queue:
+        time += 1
+
+        if max_heap:
+            cnt = heapq.heappop(max_heap) + 1  # use one
+            if cnt < 0:
+                wait_queue.append((cnt, time + n))
+
+        if wait_queue and wait_queue[0][1] == time:
+            heapq.heappush(max_heap, wait_queue.popleft()[0])
+
+    return time
+
+# Input:  tasks=["A","A","A","B","B","B"], n=2
+# Output: 8   (A→B→idle→A→B→idle→A→B)
+```
+
+---
+
+### 11. Design Hit Counter
+**Concept:** Use a queue to track hits within the last 300 seconds.
+
+```python
+from collections import deque
+
+class HitCounter:
+    def __init__(self):
+        self.q = deque()
+
+    def hit(self, timestamp):
+        self.q.append(timestamp)
+
+    def get_hits(self, timestamp):
+        while self.q and self.q[0] <= timestamp - 300:
+            self.q.popleft()
+        return len(self.q)
+
+# Usage:
+# counter = HitCounter()
+# counter.hit(1)
+# counter.hit(2)
+# counter.hit(300)
+# counter.get_hits(300)  → 3
+# counter.get_hits(301)  → 2
+```
+
+---
+
+### 12. Shortest Path in Binary Matrix (BFS) ⭐
+**Concept:** BFS guarantees shortest path in unweighted grid — impossible with DFS or stack.
+
+```python
+from collections import deque
+
+def shortest_path(grid):
+    n = len(grid)
+    if grid[0][0] == 1 or grid[n-1][n-1] == 1:
+        return -1
+
+    q = deque([(0, 0, 1)])   # (row, col, distance)
+    grid[0][0] = 1
+
+    directions = [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]
+
+    while q:
+        r, c, dist = q.popleft()
+        if r == n - 1 and c == n - 1:
+            return dist
+        for dr, dc in directions:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < n and 0 <= nc < n and grid[nr][nc] == 0:
+                grid[nr][nc] = 1
+                q.append((nr, nc, dist + 1))
+
+    return -1
+
+# Input:  [[0,0,0],[1,1,0],[1,1,0]]
+# Output: 4
+```
+
+---
+
+## 📊 Problem Summary Table
+
+| # | Problem | Difficulty | Queue Type Used | Key Insight |
+|---|---------|------------|-----------------|-------------|
+| 1 | Reverse a Queue | 🟢 Easy | Simple Queue | Use stack to reverse |
+| 2 | Stack using Queue | 🟢 Easy | Two Queues | Push is costly |
+| 3 | Generate Binary Numbers | 🟢 Easy | Simple Queue | Append 0 and 1 |
+| 4 | First Non-Repeating Char | 🟢 Easy | Simple Queue | Sliding window of candidates |
+| 5 | Circular Tour | 🟢 Easy | Greedy + Queue | Reset start on negative fuel |
+| 6 | Sliding Window Maximum | 🟡 Medium | Monotonic Deque | Remove smaller from back |
+| 7 | Level Order Traversal | 🟡 Medium | BFS Queue | Process level by level |
+| 8 | Rotten Oranges | 🟡 Medium | Multi-source BFS | All sources in queue at start |
+| 9 | Number of Islands | 🟡 Medium | BFS Queue | Flood-fill with queue |
+| 10 | Task Scheduler | 🟡 Medium | Priority Queue + Deque | Cooldown tracking |
+| 11 | Design Hit Counter | 🟡 Medium | Simple Deque | Sliding 300s window |
+| 12 | Shortest Path in Grid | 🟡 Medium | BFS Queue | BFS = shortest in unweighted |
+
+---
+
+## 🔑 When to Use Queue in a Problem?
+
+| Signal in Problem | Queue Type |
+|-------------------|------------|
+| "Level by level", "Layer by layer" | BFS Queue |
+| "Shortest path" in grid/graph | BFS Queue |
+| "Sliding window maximum/minimum" | Monotonic Deque |
+| "Process in order of arrival" | Simple Queue |
+| "Cooldown", "wait time" | Queue + Heap |
+| "Spread from multiple sources" | Multi-source BFS Queue |
+| "Stream of data, first/last k" | Deque |
+
+---
+
+## 📚 Platforms to Practice
+
+- [LeetCode — Queue Tag](https://leetcode.com/tag/queue/)
+- [GeeksForGeeks — Queue](https://www.geeksforgeeks.org/queue-data-structure/)
+- [HackerRank — Queues](https://www.hackerrank.com/domains/data-structures?filters%5Bsubdomains%5D%5B%5D=queues)
